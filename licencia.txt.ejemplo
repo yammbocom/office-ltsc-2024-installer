@@ -1,0 +1,18 @@
+# =====================================================================
+#  PLANTILLA DE LICENCIA
+#  Copia este archivo como  licencia.txt  (sin ".ejemplo") y pon tu clave.
+#  El script lo lee AUTOMATICAMENTE al instalar y activa solo.
+#
+#  IMPORTANTE (seguridad):
+#   - licencia.txt esta en .gitignore -> NUNCA se sube al repositorio.
+#   - No pegues tu clave real en install.bat ni en el .ps1 ni en el README.
+#   - Una MAK filtrada se puede bloquear por Microsoft. Guardala en privado.
+# =====================================================================
+
+# --- OPCION A: clave(s) MAK  (una por linea, una por producto) ---
+# AAAAA-BBBBB-CCCCC-DDDDD-EEEEE      (Office ProPlus 2024)
+# FFFFF-GGGGG-HHHHH-IIIII-JJJJJ      (Visio 2024, si aplica)
+# KKKKK-LLLLL-MMMMM-NNNNN-OOOOO      (Project 2024, si aplica)
+
+# --- OPCION B: servidor KMS (en vez de MAK) ---
+# KMS:kms.tudominio.local

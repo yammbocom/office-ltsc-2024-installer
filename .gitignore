@@ -1,0 +1,17 @@
+# --- Secretos / licencias: NUNCA subir ---
+licencia.txt
+*.key
+*.pid
+
+# --- Binarios de Office pre-descargados (pesan GB, no van a git) ---
+Office/
+Office/Data/
+
+# --- Logs generados por el instalador ---
+Install-Office_*.log
+*.log
+
+# --- Basura del SO ---
+Thumbs.db
+desktop.ini
+.DS_Store
