@@ -16,24 +16,30 @@ Instala y activa en cualquier PC con un solo comando.
 | `1-Descargar-Offline.bat` | Pre-descarga los binarios para USB sin internet |
 | `licencia.txt.ejemplo` | Plantilla para tu clave (cópiala a `licencia.txt`) |
 
-## Uso rápido (otra PC)
+## Modo auto-activación (instala y activa SOLO, sin teclear)
 
-1. Descarga/clona esta carpeta.
-2. Copia `licencia.txt.ejemplo` → `licencia.txt` y pon tu clave MAK (o `KMS:host`).
-3. Abre **CMD** en la carpeta y ejecuta:
+Pensado para desplegar por **USB / carpeta** sin interacción:
 
-   ```cmd
-   install.bat
-   ```
+1. Abre `licencia.txt` y pega tus **3 claves MAK** (una por línea, sin `#`).
+2. Copia **toda la carpeta** (con `licencia.txt` dentro) al USB / otra PC.
+3. En la otra PC: **doble clic en `Install-Office.bat`**.
 
-   O pasando la clave directamente (sin crear `licencia.txt`):
+El instalador se auto-eleva, instala los 3 productos, lee `licencia.txt` y activa
+automáticamente. Al final muestra un **RESUMEN**: `ACTIVADO` o `NO ACTIVADO` (con la causa).
 
-   ```cmd
-   install.bat -Mak "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE"
-   ```
+> ⚠️ **`licencia.txt` NO se sube al repositorio** (está en `.gitignore`). Viaja solo en la
+> copia física (USB/carpeta). Para desplegar por `git clone`, tendrías que incluir la clave
+> en el repo — **no recomendado** (una MAK en un repo se puede filtrar/bloquear).
 
-El script se auto-eleva a administrador, instala los tres productos y activa. Al final
-muestra `ospp.vbs /dstatus` — debe decir **`LICENSED`**.
+## Uso por CMD (alternativo)
+
+```cmd
+install.bat                                  REM usa licencia.txt si existe
+install.bat -Mak "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE"   REM clave directa, sin archivo
+```
+
+El script se auto-eleva a administrador, instala y activa. Al final muestra
+`ospp.vbs /dstatus` — debe decir **`LICENSED`** (si dice `OOB_GRACE`, la clave no es válida).
 
 ## Modo offline (USB sin internet)
 

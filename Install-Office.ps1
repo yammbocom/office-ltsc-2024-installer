@@ -113,9 +113,17 @@ if (-not $KmsHost -and -not $Mak -and (Test-Path $licFile)) {
         $line = $raw.Trim()
         if (-not $line -or $line.StartsWith('#')) { continue }
         if ($line -match '^KMS[:=]\s*(.+)$') { $KmsHost = $Matches[1].Trim(); continue }
-        if ($line -match '^[A-Za-z0-9]{5}-[A-Za-z0-9]{5}-[A-Za-z0-9]{5}-[A-Za-z0-9]{5}-[A-Za-z0-9]{5}$') { $makList += $line }
+        if ($line -match '^[A-Za-z0-9]{5}-[A-Za-z0-9]{5}-[A-Za-z0-9]{5}-[A-Za-z0-9]{5}-[A-Za-z0-9]{5}$') {
+            # Ignora claves de ejemplo/placeholder (AAAAA-BBBBB..., XXXXX..., KEY-...)
+            if ($line.ToUpper() -match 'AAAAA|BBBBB|CCCCC|DDDDD|EEEEE|XXXXX|KEY-') {
+                Log ("  (ignorada clave de ejemplo: {0})" -f $line) 'DarkYellow'
+                continue
+            }
+            $makList += $line
+        }
     }
     if ($makList.Count -gt 0) { $Mak = $makList }
+    else { Log "  licencia.txt sin claves reales -> se instalara SIN activar." 'Yellow' }
 }
 
 # ---------------------------------------------------------------- Activacion (opcional)
@@ -141,7 +149,21 @@ if ($Ospp) {
 
     # ---------------------------------------------------------------- Estado final
     Log "----- Estado de licencia (ospp.vbs /dstatus) -----" 'Cyan'
-    & cscript //nologo $Ospp '/dstatus' | Tee-Object -FilePath $LogFile -Append
+    $ds = & cscript //nologo $Ospp '/dstatus' 2>&1
+    $ds | Tee-Object -FilePath $LogFile -Append | Out-Host
+    $licCount   = ($ds | Select-String -SimpleMatch 'LICENSED').Count
+    $graceCount = ($ds | Select-String -SimpleMatch 'OOB_GRACE').Count
+    $invalid    = ($ds | Select-String -SimpleMatch '0xC004C004').Count
+    Log "----- RESUMEN -----" 'Cyan'
+    if ($licCount -gt 0 -and $graceCount -eq 0) {
+        Log ("ACTIVADO: {0} producto(s) LICENSED. Todo en regla." -f $licCount) 'Green'
+    } elseif ($graceCount -gt 0) {
+        Log ("NO ACTIVADO: {0} producto(s) en periodo de gracia (29 dias)." -f $graceCount) 'Red'
+        if ($invalid -gt 0) {
+            Log "Causa: 0xC004C004 = el servidor de Microsoft RECHAZA la(s) clave(s) por invalidas." 'Red'
+            Log "La instalacion es correcta; necesitas una clave MAK legitima (o KMS) para que active." 'Red'
+        }
+    }
 } else {
     Log "No se encontro ospp.vbs; omito activacion/estado." 'Yellow'
 }
