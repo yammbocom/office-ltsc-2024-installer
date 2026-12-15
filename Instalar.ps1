@@ -230,10 +230,11 @@ Log ("Metodo de activacion: {0}" -f $Activar) 'Cyan'
 # ---------------------------------------------------------------- Activacion
 $MasUrl  = 'https://raw.githubusercontent.com/massgravel/Microsoft-Activation-Scripts/6cfd6f455ffb4983ce567231d800f08c44c39f00/MAS/All-In-One-Version-KL/MAS_AIO.cmd'
 $MasHash = 'FDB7D70AE8A9577C5C6B0B2947ED93E664AC4E2C7A58BBF3DB9ABE9D2F6B9F01'
+$masOk   = $false
 
 function Invoke-Ohook {
     Log 'Activando Office de forma permanente (Ohook)...' 'Yellow'
-    $mas = Join-Path $env:TEMP 'MAS_AIO.cmd'
+    $mas = Join-Path $Payload 'MAS_AIO.cmd'
     Invoke-WebRequest -Uri $MasUrl -OutFile $mas -UseBasicParsing
     Unblock-File -LiteralPath $mas -ErrorAction SilentlyContinue
     $hash = (Get-FileHash -LiteralPath $mas -Algorithm SHA256).Hash
@@ -247,11 +248,12 @@ function Invoke-Ohook {
     Cerrar-Office
 
     $salida = Ejecutar $env:ComSpec @('/c', ('"{0}" /Ohook /S' -f $mas))
-    $salida | ForEach-Object { Log ([string]$_) 'DarkGray' }
+    $salida | Where-Object { "$_".Trim() } | ForEach-Object { Log ([string]$_) 'DarkGray' }
 
-    if (Test-Path -LiteralPath $mas) { Remove-Item -LiteralPath $mas -Force -ErrorAction SilentlyContinue }
-    if ($salida -match 'permanently activated') { Log 'Ohook aplicado.' 'Green' }
-    else { Log 'Ohook no confirmo la activacion; revisa el log.' 'Yellow' }
+    $script:masOk = [bool]($salida -match 'permanently activated')
+    Remove-Item -LiteralPath $mas -Force -ErrorAction SilentlyContinue
+    if ($script:masOk) { Log 'Ohook confirmo la activacion.' 'Green' }
+    else { Log 'Ohook no dio mensaje de confirmacion; se comprueba por archivos.' 'Yellow' }
 }
 
 switch ($Activar) {
@@ -278,32 +280,51 @@ switch ($Activar) {
 # ---------------------------------------------------------------- Verificacion
 Log '----- Estado de licencia (ospp.vbs /dstatus) -----' 'Cyan'
 $ds = Ejecutar 'cscript' @('//nologo', $Ospp, '/dstatus')
-$ds | ForEach-Object { Log ([string]$_) 'DarkGray' }
+$ds | Where-Object { "$_".Trim() } | ForEach-Object { Log ([string]$_) 'DarkGray' }
 
 $lic    = @($ds | Select-String -SimpleMatch 'LICENSED').Count
 $gracia = @($ds | Select-String -SimpleMatch 'OOB_GRACE').Count
 $notif  = @($ds | Select-String -SimpleMatch 'NOTIFICATIONS').Count
 $errC   = @($ds | Select-String -SimpleMatch '0xC004').Count
-$hook   = $false
-foreach ($b in @('sppc64.dll', 'sppc32.dll')) {
-    foreach ($r in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
-        if ($r -and (Get-ChildItem -Path (Join-Path $r 'Microsoft Office\root\vfs\System*') -Filter $b -ErrorAction SilentlyContinue)) { $hook = $true }
+
+$hook = $false
+$enlace = $false
+$raices = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
+foreach ($r in $raices) {
+    foreach ($rel in @('Microsoft Office\root\vfs\System', 'Microsoft Office\root\vfs\SystemX86')) {
+        $dir = Join-Path $r $rel
+        if (Test-Path -LiteralPath $dir) {
+            if (Get-ChildItem -LiteralPath $dir -Filter 'sppc*.dll' -Force -ErrorAction SilentlyContinue) { $hook = $true }
+            if (Test-Path -LiteralPath (Join-Path $dir 'sppcs.dll')) { $enlace = $true }
+        }
     }
 }
 
 Log '----- RESUMEN -----' 'Cyan'
 $ok = $true
-if ($lic -gt 0 -and $gracia -eq 0) {
-    Log ("ACTIVADO: {0} producto(s) con licencia LICENSED." -f $lic) 'Green'
-} elseif ($lic -gt 0) {
-    Log ("PARCIAL: {0} LICENSED, {1} en periodo de gracia." -f $lic, $gracia) 'Yellow'
-    $ok = $false
+if ($Activar -eq 'Ohook') {
+    if ($hook -and $enlace) {
+        Log 'ACTIVADO: Ohook instalado y enlazado (sppc.dll + sppcs.dll).' 'Green'
+        if ($masOk) { Log 'Confirmado tambien por la herramienta de activacion.' 'Green' }
+        Log 'Nota: con Ohook es normal que dstatus muestre OOB_GRACE; abriendo Excel/Word no habra aviso de licencia.' 'Gray'
+    } else {
+        Log 'NO ACTIVADO: el hook de Ohook no quedo instalado.' 'Red'
+        $ok = $false
+    }
+} elseif ($Activar -eq 'Ninguna') {
+    Log 'Instalado sin activar (queda en periodo de gracia).' 'Yellow'
 } else {
-    Log ('NO ACTIVADO: {0} producto(s) sin licencia ({1} en gracia, {2} notificaciones).' -f ($lic + $gracia), $gracia, $notif) 'Red'
-    $ok = $false
+    if ($lic -gt 0 -and $gracia -eq 0) {
+        Log ("ACTIVADO: {0} producto(s) con licencia LICENSED." -f $lic) 'Green'
+    } elseif ($lic -gt 0) {
+        Log ("INCOMPLETO: {0} LICENSED, {1} en periodo de gracia." -f $lic, $gracia) 'Yellow'
+        $ok = $false
+    } else {
+        Log ('NO ACTIVADO: {0} producto(s) sin licencia ({1} en gracia, {2} notificaciones).' -f ($lic + $gracia), $gracia, $notif) 'Red'
+        $ok = $false
+    }
+    if ($errC -gt 0) { Log ("Codigos de error 0xC004 encontrados: {0}. Revisa el log." -f $errC) 'Red' }
 }
-if ($hook) { Log 'Hook de Ohook presente (sppc*.dll).' 'Green' } elseif ($Activar -eq 'Ohook') { Log 'No se detecto el hook de Ohook.' 'Red'; $ok = $false }
-if ($errC -gt 0) { Log ("Codigos de error 0xC004 encontrados: {0}. Revisa el log." -f $errC) 'Red' }
 
 Log ("Log completo: {0}" -f $LogFile) 'Gray'
 Log '===== Proceso completado =====' 'Cyan'
