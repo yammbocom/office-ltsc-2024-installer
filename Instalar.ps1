@@ -58,7 +58,15 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     if ($Mak)                { $argList += @('-Mak', ($Mak -join ',')) }
     if ($Download)           { $argList += '-Download' }
     if ($Refresh)            { $argList += '-Refresh' }
-    Start-Process powershell.exe -Verb RunAs -ArgumentList $argList
+    try {
+        Start-Process powershell.exe -Verb RunAs -ArgumentList $argList -ErrorAction Stop
+    } catch {
+        Write-Host 'No se pudo abrir la ventana de administrador (UAC cancelado o bloqueado).' -ForegroundColor Red
+        Write-Host 'Busca el aviso de UAC (puede estar detras de esta ventana) y aceptalo.' -ForegroundColor Yellow
+        Write-Host 'O abre PowerShell como administrador y ejecuta otra vez el comando.' -ForegroundColor Yellow
+        if (-not $Silent) { Read-Host 'Enter para salir' | Out-Null }
+        exit 1
+    }
     Write-Host 'La instalacion continua en la ventana de administrador.' -ForegroundColor DarkGray
     Write-Host 'Esta ventana se cierra sola.' -ForegroundColor DarkGray
     Start-Sleep -Milliseconds 800
