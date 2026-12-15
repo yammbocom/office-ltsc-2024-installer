@@ -190,9 +190,35 @@ function Cerrar-Office {
 Log 'Cerrando procesos de Office...' 'Cyan'
 Cerrar-Office
 
+# ---------------------------------------------------------------- Otro setup.exe en curso
+function Esperar-OdtLibre {
+    $otros = @(Get-Process -Name setup -ErrorAction SilentlyContinue)
+    if (-not $otros) { return }
+    Log ('Hay otro setup.exe en ejecucion ({0}). Esperando hasta 20 min...' -f $otros.Count) 'Yellow'
+    for ($i = 0; $i -lt 120; $i++) {
+        Start-Sleep -Seconds 10
+        $otros = @(Get-Process -Name setup -ErrorAction SilentlyContinue)
+        if (-not $otros) { Log 'El otro setup.exe termino; continuo.' 'Green'; return }
+        if ($i % 6 -eq 0) { Log '  ...sigo esperando al otro setup.exe' 'DarkYellow' }
+    }
+    Log 'Sigue ocupado; cierro los setup.exe que quedan.' 'Yellow'
+    $otros | ForEach-Object { Stop-Process -Id $_.Id -Force -ErrorAction SilentlyContinue }
+    Start-Sleep -Seconds 5
+}
+
+Esperar-OdtLibre
+
 # ---------------------------------------------------------------- Instalacion
 Log 'Instalando Office en modo desatendido (puede tardar 10-40 min)...' 'Yellow'
 $proc = Start-Process -FilePath $Setup -ArgumentList @('/configure', ('"{0}"' -f $Config)) -Wait -PassThru
+
+if ($proc.ExitCode -ne 0 -and $proc.ExitCode -eq -1) {
+    Log 'setup.exe no pudo tomar el bloqueo (otra instalacion en curso). Reintento en 30 s...' 'Yellow'
+    Start-Sleep -Seconds 30
+    Esperar-OdtLibre
+    $proc = Start-Process -FilePath $Setup -ArgumentList @('/configure', ('"{0}"' -f $Config)) -Wait -PassThru
+}
+
 $logOdt = Get-ChildItem -Path $env:TEMP -Filter '*.log' -ErrorAction SilentlyContinue |
     Where-Object { $_.Name -like "$env:COMPUTERNAME-*" } |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
