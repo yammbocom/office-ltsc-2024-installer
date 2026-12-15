@@ -45,6 +45,10 @@ UN SOLO COMANDO, SIN NADA MAS:
   Tambien puedes poner tus claves en  licencia.txt  y el script las usa.
 
 ------------------------------------------------------------------------
+ VERIFICAR (opcional, no instala nada)
+------------------------------------------------------------------------
+  Doble clic en  chequear.bat
+------------------------------------------------------------------------
  VERIFICAR A MANO (opcional)
 ------------------------------------------------------------------------
   cscript "%ProgramFiles%\Microsoft Office\root\Office16\ospp.vbs" /dstatus

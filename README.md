@@ -15,12 +15,12 @@ irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/
 
 El script hace todo solo:
 
-1. Se eleva a administrador.
+1. Se eleva a administrador (pide UAC una vez).
 2. Descarga el paquete de trabajo.
 3. **Cierra a la fuerza** cualquier proceso de Office abierto.
 4. Instala en modo desatendido.
 5. **Activa de forma permanente** con Ohook (Microsoft Activation Scripts, verificado por SHA-256).
-6. Comprueba el hook y el estado de licencia, y muestra un **RESUMEN**: `ACTIVADO` o `NO ACTIVADO`.
+6. Comprueba el hook y el estado de licencia y muestra un **RESUMEN**: `ACTIVADO` o `NO ACTIVADO`.
 
 ## Contenido
 
@@ -29,6 +29,7 @@ El script hace todo solo:
 | `get.ps1` | Lanzador del one-liner (descarga y ejecuta `Instalar.ps1`) |
 | `Instalar.ps1` | Instalador completo: eleva, cierra Office, instala, activa y verifica |
 | `Instalar-Office.bat` | Doble clic para el mismo proceso (sin escribir nada) |
+| `chequear.bat` | Solo comprueba la licencia, no instala nada |
 | `install.bat` | Lanzador para CMD con argumentos |
 | `1-Descargar-Offline.bat` | Pre-descarga los binarios para USB sin internet |
 | `Configuration.xml` | Configuración del ODT (productos, idioma, ajustes de guardado) |
@@ -73,12 +74,14 @@ O deja tus claves en `licencia.txt` (una por línea) y el instalador las detecta
 
 ## Verificar
 
+Doble clic en `chequear.bat` (o `Instalar.ps1 -Chequear`) para un diagnóstico rápido sin instalar.
+También a mano:
+
 ```cmd
 cscript "%ProgramFiles%\Microsoft Office\Office16\OSPP.VBS" /dstatus
 ```
-Con Ohook es normal que `dstatus` muestre `OOB_GRACE`: la licencia la aplica el hook
-`vfs\System\sppc.dll` + `sppcs.dll`. Lo definitivo es abrir Excel/Word y ver que no
-aparezca ningún aviso de licencia. Log completo en `%ProgramData%\OfficeLTSC\*.log`.
+Debe decir `LICENSED`. Si dice `OOB_GRACE`, la activación permanente no quedó aplicada.
+Log completo en `%ProgramData%\OfficeLTSC\*.log`.
 
 ## Requisitos
 

@@ -33,7 +33,8 @@ param(
     [switch]   $Download,
     [switch]   $Refresh,
     [switch]   $Silent,
-    [switch]   $NoAbrir
+    [switch]   $NoAbrir,
+    [switch]   $Chequear
 )
 
 $ErrorActionPreference = 'Stop'
@@ -45,7 +46,8 @@ $Payload = Join-Path $env:ProgramData 'OfficeLTSC'
 
 # ---------------------------------------------------------------- Elevacion
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
-if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+$esAdmin = $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $esAdmin -and -not $Chequear) {
     Write-Host 'Solicitando permisos de administrador...' -ForegroundColor Yellow
     $self = $PSCommandPath
     if (-not $self -or -not (Test-Path -LiteralPath $self)) {
@@ -75,8 +77,10 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 
 # ---------------------------------------------------------------- Log
 $paqueteTemp = $null
-if (-not (Test-Path -LiteralPath $Payload)) { New-Item -ItemType Directory -Path $Payload -Force | Out-Null }
-$LogFile = Join-Path $Payload ('Instalar_{0}.log' -f (Get-Date -Format 'yyyyMMdd_HHmmss'))
+$masOk = $false
+$baseLog = if ($esAdmin) { $Payload } else { Join-Path $env:TEMP 'OfficeLTSC' }
+if (-not (Test-Path -LiteralPath $baseLog)) { New-Item -ItemType Directory -Path $baseLog -Force | Out-Null }
+$LogFile = Join-Path $baseLog ('Instalar_{0}.log' -f (Get-Date -Format 'yyyyMMdd_HHmmss'))
 function Log($msg, $color = 'Gray') {
     $line = ('[{0}] {1}' -f (Get-Date -Format 'HH:mm:ss'), $msg)
     Write-Host $line -ForegroundColor $color
@@ -103,6 +107,75 @@ function Fallar($msg) {
     exit 1
 }
 
+# ---------------------------------------------------------------- Verificacion
+function Verificar {
+    Log '----- Estado de licencia (ospp.vbs /dstatus) -----' 'Cyan'
+    $ds = Ejecutar 'cscript' @('//nologo', $Ospp, '/dstatus')
+    $ds | Where-Object { "$_".Trim() } | ForEach-Object { Log ([string]$_) 'DarkGray' }
+
+    $lic    = @($ds | Select-String -SimpleMatch 'LICENSED').Count
+    $gracia = @($ds | Select-String -SimpleMatch 'OOB_GRACE').Count
+    $notif  = @($ds | Select-String -SimpleMatch 'NOTIFICATIONS').Count
+    $errC   = @($ds | Select-String -SimpleMatch '0xC004').Count
+
+    $hook = $false
+    $enlace = $false
+    $raices = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
+    foreach ($r in $raices) {
+        foreach ($rel in @('Microsoft Office\root\vfs\System', 'Microsoft Office\root\vfs\SystemX86', 'Microsoft Office\Office16')) {
+            $dir = Join-Path $r $rel
+            if (Test-Path -LiteralPath $dir) {
+                if (Get-ChildItem -LiteralPath $dir -Filter 'sppc*.dll' -Force -ErrorAction SilentlyContinue) { $hook = $true }
+                if (Test-Path -LiteralPath (Join-Path $dir 'sppcs.dll')) { $enlace = $true }
+            }
+        }
+    }
+
+    Log '----- RESUMEN -----' 'Cyan'
+    $ok = $true
+    if ($hook -and $enlace) {
+        Log 'ACTIVADO: activacion de Office instalada (sppc.dll + sppcs.dll).' 'Green'
+        if ($masOk) { Log 'Confirmado tambien por la herramienta de activacion.' 'Green' }
+        Log 'Nota: con esto es normal que dstatus muestre OOB_GRACE; abriendo Excel/Word no hay aviso de licencia.' 'Gray'
+    } elseif ($Activar -eq 'Ohook') {
+        Log 'NO ACTIVADO: el hook de activacion no quedo instalado.' 'Red'
+        $ok = $false
+    } elseif ($Chequear) {
+        if ($lic -gt 0) { Log ("Con licencia LICENSED en {0} producto(s), pero sin activacion permanente." -f $lic) 'Yellow' }
+        else { Log ('NO ACTIVADO: {0} producto(s) en gracia, {1} notificaciones.' -f $gracia, $notif) 'Red'; $ok = $false }
+    } elseif ($Activar -eq 'Ninguna') {
+        Log 'Instalado sin activar (queda en periodo de gracia).' 'Yellow'
+    } else {
+        if ($lic -gt 0 -and $gracia -eq 0) {
+            Log ("ACTIVADO: {0} producto(s) con licencia LICENSED." -f $lic) 'Green'
+        } elseif ($lic -gt 0) {
+            Log ("INCOMPLETO: {0} LICENSED, {1} en periodo de gracia." -f $lic, $gracia) 'Yellow'
+            $ok = $false
+        } else {
+            Log ('NO ACTIVADO: {0} producto(s) sin licencia ({1} en gracia, {2} notificaciones).' -f ($lic + $gracia), $gracia, $notif) 'Red'
+            $ok = $false
+        }
+        if ($errC -gt 0) { Log ("Codigos de error 0xC004 encontrados: {0}. Revisa el log." -f $errC) 'Red' }
+    }
+
+    Log ("Log completo: {0}" -f $LogFile) 'Gray'
+    Log '===== Proceso completado =====' 'Cyan'
+
+    if ($ok -and -not $NoAbrir -and -not $Chequear) {
+        $rutaExcel = Join-Path $env:ProgramFiles 'Microsoft Office\root\Office16\EXCEL.EXE'
+        if (Test-Path -LiteralPath $rutaExcel) {
+            Log 'Abriendo Excel para que compruebes la licencia.' 'Cyan'
+            Start-Process -FilePath $rutaExcel
+        }
+    }
+
+    if (-not $Silent) { Read-Host 'Enter para salir' | Out-Null }
+    Limpiar
+    if ($ok) { exit 0 } else { exit 1 }
+}
+
+
+
 Log '===== Instalador Office LTSC 2024 =====' 'Cyan'
 Log ("Equipo: {0}  |  Usuario: {1}" -f $env:COMPUTERNAME, $env:USERNAME)
 
@@ -115,6 +188,17 @@ if ($espacio -lt 6GB -and -not $Download) {
     Log ("Aviso: solo {0:N1} GB libres en {1}. Se recomiendan 6 GB." -f ($espacio / 1GB), $env:SystemDrive) 'Yellow'
 }
 
+if ($Chequear) {
+    $cand = @(
+        (Join-Path $env:ProgramFiles       'Microsoft Office\Office16\ospp.vbs'),
+        (Join-Path $env:ProgramFiles       'Microsoft Office\root\Office16\ospp.vbs'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft Office\Office16\ospp.vbs')
+    )
+    $Ospp = $cand | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    if (-not $Ospp) { Fallar 'Office no esta instalado (no encuentro ospp.vbs).' }
+    Log 'Modo comprobacion: no se instala nada.' 'Cyan'
+    Verificar
+}
 # ---------------------------------------------------------------- Paquete local
 $raiz = $PSScriptRoot
 $tienePaquete = ($raiz -and (Test-Path -LiteralPath (Join-Path $raiz 'setup.exe')) -and (Test-Path -LiteralPath (Join-Path $raiz 'Configuration.xml')))
@@ -212,8 +296,8 @@ Esperar-OdtLibre
 Log 'Instalando Office en modo desatendido (puede tardar 10-40 min)...' 'Yellow'
 $proc = Start-Process -FilePath $Setup -ArgumentList @('/configure', ('"{0}"' -f $Config)) -Wait -PassThru
 
-if ($proc.ExitCode -ne 0 -and $proc.ExitCode -eq -1) {
-    Log 'setup.exe no pudo tomar el bloqueo (otra instalacion en curso). Reintento en 30 s...' 'Yellow'
+for ($intento = 1; $intento -le 6 -and $proc.ExitCode -eq -1; $intento++) {
+    Log ('setup.exe no obtuvo el bloqueo (otra tarea de Office en curso). Reintento {0}/6 en 30 s...' -f $intento) 'Yellow'
     Start-Sleep -Seconds 30
     Esperar-OdtLibre
     $proc = Start-Process -FilePath $Setup -ArgumentList @('/configure', ('"{0}"' -f $Config)) -Wait -PassThru
@@ -267,7 +351,6 @@ Log ("Metodo de activacion: {0}" -f $Activar) 'Cyan'
 # ---------------------------------------------------------------- Activacion
 $MasUrl  = 'https://raw.githubusercontent.com/massgravel/Microsoft-Activation-Scripts/6cfd6f455ffb4983ce567231d800f08c44c39f00/MAS/All-In-One-Version-KL/MAS_AIO.cmd'
 $MasHash = 'FDB7D70AE8A9577C5C6B0B2947ED93E664AC4E2C7A58BBF3DB9ABE9D2F6B9F01'
-$masOk   = $false
 
 function Invoke-Ohook {
     Log 'Activando Office de forma permanente (Ohook)...' 'Yellow'
@@ -314,66 +397,4 @@ switch ($Activar) {
     'Ninguna' { Log 'Sin activacion solicitada.' 'Yellow' }
 }
 
-# ---------------------------------------------------------------- Verificacion
-Log '----- Estado de licencia (ospp.vbs /dstatus) -----' 'Cyan'
-$ds = Ejecutar 'cscript' @('//nologo', $Ospp, '/dstatus')
-$ds | Where-Object { "$_".Trim() } | ForEach-Object { Log ([string]$_) 'DarkGray' }
-
-$lic    = @($ds | Select-String -SimpleMatch 'LICENSED').Count
-$gracia = @($ds | Select-String -SimpleMatch 'OOB_GRACE').Count
-$notif  = @($ds | Select-String -SimpleMatch 'NOTIFICATIONS').Count
-$errC   = @($ds | Select-String -SimpleMatch '0xC004').Count
-
-$hook = $false
-$enlace = $false
-$raices = @($env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ }
-foreach ($r in $raices) {
-    foreach ($rel in @('Microsoft Office\root\vfs\System', 'Microsoft Office\root\vfs\SystemX86')) {
-        $dir = Join-Path $r $rel
-        if (Test-Path -LiteralPath $dir) {
-            if (Get-ChildItem -LiteralPath $dir -Filter 'sppc*.dll' -Force -ErrorAction SilentlyContinue) { $hook = $true }
-            if (Test-Path -LiteralPath (Join-Path $dir 'sppcs.dll')) { $enlace = $true }
-        }
-    }
-}
-
-Log '----- RESUMEN -----' 'Cyan'
-$ok = $true
-if ($Activar -eq 'Ohook') {
-    if ($hook -and $enlace) {
-        Log 'ACTIVADO: Ohook instalado y enlazado (sppc.dll + sppcs.dll).' 'Green'
-        if ($masOk) { Log 'Confirmado tambien por la herramienta de activacion.' 'Green' }
-        Log 'Nota: con Ohook es normal que dstatus muestre OOB_GRACE; abriendo Excel/Word no habra aviso de licencia.' 'Gray'
-    } else {
-        Log 'NO ACTIVADO: el hook de Ohook no quedo instalado.' 'Red'
-        $ok = $false
-    }
-} elseif ($Activar -eq 'Ninguna') {
-    Log 'Instalado sin activar (queda en periodo de gracia).' 'Yellow'
-} else {
-    if ($lic -gt 0 -and $gracia -eq 0) {
-        Log ("ACTIVADO: {0} producto(s) con licencia LICENSED." -f $lic) 'Green'
-    } elseif ($lic -gt 0) {
-        Log ("INCOMPLETO: {0} LICENSED, {1} en periodo de gracia." -f $lic, $gracia) 'Yellow'
-        $ok = $false
-    } else {
-        Log ('NO ACTIVADO: {0} producto(s) sin licencia ({1} en gracia, {2} notificaciones).' -f ($lic + $gracia), $gracia, $notif) 'Red'
-        $ok = $false
-    }
-    if ($errC -gt 0) { Log ("Codigos de error 0xC004 encontrados: {0}. Revisa el log." -f $errC) 'Red' }
-}
-
-Log ("Log completo: {0}" -f $LogFile) 'Gray'
-Log '===== Proceso completado =====' 'Cyan'
-
-if ($ok -and -not $NoAbrir) {
-    $rutaExcel = Join-Path $env:ProgramFiles 'Microsoft Office\root\Office16\EXCEL.EXE'
-    if (Test-Path -LiteralPath $rutaExcel) {
-        Log 'Abriendo Excel para que compruebes la licencia.' 'Cyan'
-        Start-Process -FilePath $rutaExcel
-    }
-}
-
-if (-not $Silent) { Read-Host 'Enter para salir' | Out-Null }
-Limpiar
-if ($ok) { exit 0 } else { exit 1 }
+Verificar
