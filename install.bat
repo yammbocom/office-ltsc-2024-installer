@@ -1,13 +1,12 @@
 @echo off
 REM ====================================================================
-REM  install.bat  -  Instala Y activa Office desde CMD (un solo comando).
+REM  install.bat  -  Uso desde CMD. Instala, activa y verifica.
 REM
-REM  FORMAS DE USAR (desde CMD, en esta carpeta):
-REM    install.bat                          Instala. Activa si existe licencia.txt
-REM    install.bat -Mak "TU-CLAVE-MAK"       Instala y activa con esa clave
-REM    install.bat -KmsHost kms.dominio.local  Instala y activa por KMS
-REM
-REM  El script de PowerShell se auto-eleva a administrador.
+REM    install.bat                        Todo automatico (Ohook)
+REM    install.bat -Activar Mak -Mak "CLAVE"   Activar con tu clave MAK
+REM    install.bat -Activar Kms -KmsHost host  Activar por KMS
+REM    install.bat -Activar Ninguna       Solo instalar
+REM    install.bat -Download              Solo pre-descargar para USB
 REM ====================================================================
 cd /d "%~dp0"
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Install-Office.ps1" %*
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0Instalar.ps1" %*

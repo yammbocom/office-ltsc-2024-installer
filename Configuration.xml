@@ -1,4 +1,5 @@
 <Configuration ID="3ae128b1-4459-4328-af4b-c18f2be856eb">
+  <RemoveMSI />
   <Add OfficeClientEdition="64" Channel="PerpetualVL2024">
     <Product ID="ProPlus2024Volume" PIDKEY="XJ2XN-FW8RK-P4HMP-DKDBV-GCVGB">
       <Language ID="es-es" />
@@ -13,8 +14,9 @@
       <ExcludeApp ID="Lync" />
     </Product>
   </Add>
+  <Display Level="None" AcceptEULA="TRUE" CompletionMessage="FALSE" />
   <Property Name="SharedComputerLicensing" Value="0" />
-  <Property Name="FORCEAPPSHUTDOWN" Value="FALSE" />
+  <Property Name="FORCEAPPSHUTDOWN" Value="TRUE" />
   <Property Name="DeviceBasedLicensing" Value="0" />
   <Property Name="SCLCacheOverride" Value="0" />
   <Property Name="AUTOACTIVATE" Value="1" />

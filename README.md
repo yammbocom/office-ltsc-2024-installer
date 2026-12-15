@@ -1,59 +1,64 @@
-# Office LTSC 2024 — Instalador desatendido
+# Office LTSC 2024 — Instalador de un solo comando
 
 Despliegue reproducible de **Office LTSC Professional Plus 2024 + Visio 2024 + Project 2024**
 (español, 64-bit) usando el [Office Deployment Tool](https://learn.microsoft.com/es-es/office/ltsc/2021/deploy).
-Instala y activa en cualquier PC con un solo comando.
+
+**Un comando y ya.** Sin menús, sin pasos manuales, sin segunda herramienta.
+
+## Instalación
+
+PowerShell como administrador:
+
+```powershell
+irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/Instalar.ps1 | iex
+```
+
+El script hace todo solo:
+
+1. Se eleva a administrador.
+2. Descarga el paquete de trabajo.
+3. **Cierra a la fuerza** cualquier proceso de Office abierto.
+4. Instala en modo desatendido.
+5. **Activa de forma permanente** con Ohook (Microsoft Activation Scripts, verificado por SHA-256).
+6. Verifica con `ospp.vbs /dstatus` y muestra un **RESUMEN**: `ACTIVADO` o `NO ACTIVADO` (con la causa).
 
 ## Contenido
 
 | Archivo | Descripción |
 |--------|-------------|
-| `setup.exe` | Office Deployment Tool oficial de Microsoft |
-| `Configuration.xml` | Configuración exacta (productos, idioma, ajustes de guardado) |
-| `Install-Office.ps1` | Motor: instala + activa + verifica estado |
-| `install.bat` | Lanzador para **CMD** (instala y activa) |
-| `Install-Office.bat` | Lanzador de **doble clic** |
+| `Instalar.ps1` | Instalador completo: eleva, cierra Office, instala, activa y verifica |
+| `Instalar-Office.bat` | Doble clic para el mismo proceso (sin escribir nada) |
+| `install.bat` | Lanzador para CMD con argumentos |
 | `1-Descargar-Offline.bat` | Pre-descarga los binarios para USB sin internet |
-| `licencia.txt.ejemplo` | Plantilla para tu clave (cópiala a `licencia.txt`) |
+| `Configuration.xml` | Configuración del ODT (productos, idioma, ajustes de guardado) |
+| `setup.exe` | Office Deployment Tool oficial de Microsoft |
+| `Install-Office.ps1` | Compatibilidad: redirige a `Instalar.ps1` |
+| `licencia.txt.ejemplo` | Plantilla por si prefieres activar con tu clave MAK |
 
-## Modo auto-activación (instala y activa SOLO, sin teclear)
+## Desde carpeta o USB
 
-Pensado para desplegar por **USB / carpeta** sin interacción:
-
-1. Abre `licencia.txt` y pega tus **3 claves MAK** (una por línea, sin `#`).
-2. Copia **toda la carpeta** (con `licencia.txt` dentro) al USB / otra PC.
-3. En la otra PC: **doble clic en `Install-Office.bat`**.
-
-El instalador se auto-eleva, instala los 3 productos, lee `licencia.txt` y activa
-automáticamente. Al final muestra un **RESUMEN**: `ACTIVADO` o `NO ACTIVADO` (con la causa).
-
-> ⚠️ **`licencia.txt` NO se sube al repositorio** (está en `.gitignore`). Viaja solo en la
-> copia física (USB/carpeta). Para desplegar por `git clone`, tendrías que incluir la clave
-> en el repo — **no recomendado** (una MAK en un repo se puede filtrar/bloquear).
-
-## Uso por CMD (alternativo)
-
-```cmd
-install.bat                                  REM usa licencia.txt si existe
-install.bat -Mak "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE"   REM clave directa, sin archivo
-```
-
-El script se auto-eleva a administrador, instala y activa. Al final muestra
-`ospp.vbs /dstatus` — debe decir **`LICENSED`** (si dice `OOB_GRACE`, la clave no es válida).
+Doble clic en `Instalar-Office.bat`. Es el mismo flujo completo, con o sin internet.
 
 ## Modo offline (USB sin internet)
 
 ```cmd
 1-Descargar-Offline.bat      REM una sola vez, con internet -> crea Office\Data
 ```
-Copia **toda** la carpeta (ya con `Office\Data`) al USB. En las demás PCs, `install.bat`
-instala sin volver a descargar.
+Copia **toda** la carpeta (ya con `Office\Data`) al USB. En las demás PCs, `Instalar-Office.bat`
+instala desde el USB sin descargar y activa igual.
 
-## ⚠️ Seguridad de la licencia
+## Activación alternativa (MAK / KMS)
 
-- **La clave NO está en este repo** y no debe estarlo. `licencia.txt` está en `.gitignore`.
-- Una clave **MAK** filtrada puede ser bloqueada por Microsoft (límite de activaciones).
-- Si publicas el repo, mantenlo así: solo el instalador viaja, la clave se pone en cada PC.
+Por defecto se activa con Ohook (no pide nada). Si prefieres claves propias:
+
+```cmd
+install.bat -Activar Mak -Mak "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE"
+install.bat -Activar Kms -KmsHost kms.midominio.local
+install.bat -Activar Ninguna          REM solo instalar
+```
+
+O deja tus claves en `licencia.txt` (una por línea) y el instalador las detecta solo.
+`licencia.txt` está en `.gitignore`: no se sube al repo.
 
 ## Qué instala
 
@@ -62,3 +67,23 @@ instala sin volver a descargar.
 - Project Professional 2024
 - Idioma **es-es**, arquitectura **64-bit**
 - Excel guarda `.xlsx` y PowerPoint `.pptx` por defecto
+- `RemoveMSI` activo: retira instalaciones MSI previas de Office
+- `FORCEAPPSHUTDOWN` activo: nada de diálogos por archivos abiertos
+
+## Verificar
+
+```cmd
+cscript "%ProgramFiles%\Microsoft Office\root\Office16\ospp.vbs" /dstatus
+```
+Debe decir `LICENSED`. Log completo en `%ProgramData%\OfficeLTSC\Instalar_*.log`.
+
+## Requisitos
+
+- Windows 10/11 64-bit, 6 GB libres, administrador
+- Con internet, o preparar el USB con `1-Descargar-Offline.bat`
+
+## Notas sobre licencia
+
+- La activación por Ohook es permanente y local: no depende de claves ni servidores.
+- Una clave **MAK** filtrada puede ser bloqueada por Microsoft, por eso las claves no viajan en el repo.
+- Ohook puede requerir desactivar Smart App Control en Windows 11 (el script avisa si aplica).

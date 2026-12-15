@@ -1,62 +1,59 @@
 ========================================================================
- INSTALADOR PORTATIL DE OFFICE  (Office LTSC 2024 - ProPlus/Visio/Project)
+ INSTALADOR AUTOMATICO DE OFFICE LTSC 2024 (ProPlus/Visio/Project)
 ========================================================================
 
-CONTENIDO DE ESTA CARPETA
-  setup.exe               Office Deployment Tool (ODT) oficial de Microsoft
-  Configuration.xml       Tu configuracion exacta (mismos productos e idioma)
-  Install-Office.ps1      Script principal (instala + activa opcional + verifica)
-  Install-Office.bat      Doble clic para INSTALAR
-  1-Descargar-Offline.bat Doble clic para PRE-DESCARGAR (modo USB sin internet)
-  LEEME.txt               Este archivo
+UN SOLO COMANDO, SIN NADA MAS:
+
+  Abre PowerShell como administrador y pega:
+
+    irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/Instalar.ps1 | iex
+
+  Eso es todo. Hace, en orden y sin intervencion:
+    1. Pide administrador solo.
+    2. Descarga lo necesario.
+    3. Cierra todo Office que este abierto.
+    4. Instala Office LTSC 2024 (Word, Excel, PowerPoint, Outlook, Access,
+       Visio y Project, espanol, 64-bit) en modo desatendido.
+    5. Lo activa de forma permanente (Ohook / Microsoft Activation Scripts).
+    6. Verifica y muestra un RESUMEN: ACTIVADO o NO ACTIVADO.
+
+  No hay menus, no hay teclas que pulsar, no hay segunda herramienta.
 
 ------------------------------------------------------------------------
- QUE INSTALA (identico a tu equipo original)
+ OTRA FORMA: DESDE LA CARPETA
 ------------------------------------------------------------------------
-  - Office LTSC Professional Plus 2024   (Word, Excel, PowerPoint, etc.)
-  - Visio Professional 2024
-  - Project Professional 2024
-  - Idioma: espanol (es-es)   Arquitectura: 64-bit
-  - Excel guarda por defecto .xlsx / PowerPoint .pptx (tus AppSettings)
+  Doble clic en  Instalar-Office.bat  y acepta el aviso de administrador.
+  Es el mismo proceso completo.
 
 ------------------------------------------------------------------------
- OPCION A  -  INSTALACION SIMPLE (descarga de Microsoft en cada PC)
-------------------------------------------------------------------------
-  1. Copia esta carpeta al USB / a la otra PC.
-  2. Doble clic en  Install-Office.bat  y acepta el aviso de administrador.
-  3. Espera a que termine. Descarga ~3-4 GB desde Microsoft.
-
-------------------------------------------------------------------------
- OPCION B  -  USB OFFLINE (descarga UNA vez, instala en varias PCs sin bajar)
+ USB OFFLINE (sin internet en la PC destino)
 ------------------------------------------------------------------------
   1. En una PC CON internet: doble clic en  1-Descargar-Offline.bat
      -> crea la subcarpeta  Office\Data  con los binarios.
   2. Copia TODA la carpeta (ya con Office\Data) al USB.
-  3. En cada PC destino: doble clic en  Install-Office.bat
-     -> detecta Office\Data y instala SIN internet, sin volver a descargar.
+  3. En cada PC destino: doble clic en  Instalar-Office.bat
+     -> instala desde el USB, sin descargar, y activa solo.
 
 ------------------------------------------------------------------------
- ACTIVACION (cuando tengas tu KMS o MAK)
+ OPCIONES (solo si las necesitas)
 ------------------------------------------------------------------------
-  El script NO trae licencia. Para activar durante la instalacion, abre
-  una consola en esta carpeta (Shift + clic derecho > "Abrir ventana de
-  PowerShell aqui") y ejecuta UNA de estas:
+  .\install.bat -Activar Mak -Mak "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE"
+  .\install.bat -Activar Kms -KmsHost kms.tudominio.local
+  .\install.bat -Activar Ninguna         (instalar sin activar)
+  .\install.bat -Refresh                 (re-descargar el paquete)
 
-    Por servidor KMS:
-      .\Install-Office.ps1 -KmsHost kms.tudominio.local
+  Tambien puedes poner tus claves en  licencia.txt  y el script las usa.
 
-    Por clave MAK (una por producto, separadas por coma):
-      .\Install-Office.ps1 -Mak "CLAVE-PROPLUS","CLAVE-VISIO","CLAVE-PROJECT"
-
-  Si ya instalaste y solo quieres activar despues, tambien sirve directo:
-      cscript "C:\Program Files\Microsoft Office\Office16\ospp.vbs" /inpkey:TU-MAK
-      cscript "C:\Program Files\Microsoft Office\Office16\ospp.vbs" /act
-      cscript "C:\Program Files\Microsoft Office\Office16\ospp.vbs" /dstatus   (verifica: debe decir LICENSED)
+------------------------------------------------------------------------
+ VERIFICAR A MANO (opcional)
+------------------------------------------------------------------------
+  cscript "%ProgramFiles%\Microsoft Office\root\Office16\ospp.vbs" /dstatus
+  Debe decir LICENSED.
 
 ------------------------------------------------------------------------
  NOTAS
 ------------------------------------------------------------------------
-  - Requiere Windows con conexion (Opcion A) y permisos de administrador.
-  - Al terminar se genera un log  Install-Office_FECHA.log  en esta carpeta.
-  - Para desinstalar Office usa el mismo setup.exe con un XML de <Remove>.
+  - Requiere Windows 10/11 de 64 bits y permisos de administrador.
+  - La activacion con Ohook es permanente y no necesita clave ni servidor.
+  - El log queda en %ProgramData%\OfficeLTSC\Instalar_FECHA.log
 ========================================================================
