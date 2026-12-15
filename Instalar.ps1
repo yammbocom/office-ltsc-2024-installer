@@ -252,20 +252,24 @@ if ($Download) {
 
 # ---------------------------------------------------------------- Cerrar Office
 function Cerrar-Office {
-    $nombres = @(
+    $apps = @(
         'WINWORD', 'EXCEL', 'POWERPNT', 'OUTLOOK', 'MSACCESS', 'ONENOTE', 'MSPUB',
-        'VISIO', 'WINPROJ', 'LYNC', 'GROOVE', 'MSOSYNC', 'OSPPSVC', 'SPPSVC'
+        'VISIO', 'WINPROJ', 'LYNC', 'GROOVE', 'MSOSYNC'
     )
     for ($intento = 1; $intento -le 5; $intento++) {
-        $vivos = @(Get-Process -Name $nombres -ErrorAction SilentlyContinue)
+        $vivos = @(Get-Process -Name $apps -ErrorAction SilentlyContinue)
         if (-not $vivos) { break }
         Log ("Cerrando Office (intento {0}): {1}" -f $intento, (($vivos | Select-Object -ExpandProperty ProcessName -Unique) -join ', ')) 'Yellow'
         foreach ($p in $vivos) { try { Stop-Process -Id $p.Id -Force -ErrorAction Stop } catch { } }
         Start-Sleep -Seconds 2
     }
-    $resto = @(Get-Process -Name $nombres -ErrorAction SilentlyContinue)
+    foreach ($svc in @('OSPPSVC', 'SPPSVC')) {
+        Get-Process -Name $svc -ErrorAction SilentlyContinue | ForEach-Object { try { Stop-Process -Id $_.Id -Force } catch { } }
+    }
+    Start-Sleep -Milliseconds 500
+    $resto = @(Get-Process -Name $apps -ErrorAction SilentlyContinue)
     if ($resto) {
-        Log ("No se pudieron cerrar: {0}. Continua pero cierra todo a mano si algo falla." -f (($resto | Select-Object -ExpandProperty ProcessName -Unique) -join ', ')) 'Red'
+        Log ("No se pudieron cerrar: {0}. Continua, pero cierra todo a mano si algo falla." -f (($resto | Select-Object -ExpandProperty ProcessName -Unique) -join ', ')) 'Red'
     } else {
         Log 'No queda ningun proceso de Office abierto.' 'Green'
     }
