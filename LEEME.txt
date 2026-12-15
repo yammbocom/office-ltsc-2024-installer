@@ -6,18 +6,21 @@ UN SOLO COMANDO, SIN NADA MAS:
 
   Abre PowerShell como administrador y pega:
 
-    irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/Instalar.ps1 | iex
+    irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/get.ps1 | iex
 
   Eso es todo. Hace, en orden y sin intervencion:
-    1. Pide administrador solo.
+    1. Pide administrador solo (UAC una vez) y cierra la ventana inicial.
     2. Descarga lo necesario.
-    3. Cierra todo Office que este abierto.
+    3. Cierra a la fuerza todo Office que este abierto.
     4. Instala Office LTSC 2024 (Word, Excel, PowerPoint, Outlook, Access,
        Visio y Project, espanol, 64-bit) en modo desatendido.
+       Si otra tarea de Office ocupa el instalador, espera y reintenta.
     5. Lo activa de forma permanente (Ohook / Microsoft Activation Scripts).
-    6. Verifica y muestra un RESUMEN: ACTIVADO o NO ACTIVADO.
+    6. Verifica, muestra un RESUMEN (ACTIVADO / NO ACTIVADO) y abre Excel
+       para que lo compruebes en Archivo > Cuenta.
 
   No hay menus, no hay teclas que pulsar, no hay segunda herramienta.
+  (Antes habia que cerrar Office a mano y usar MAS con el menu 2 y 1.)
 
 ------------------------------------------------------------------------
  OTRA FORMA: DESDE LA CARPETA
@@ -35,29 +38,47 @@ UN SOLO COMANDO, SIN NADA MAS:
      -> instala desde el USB, sin descargar, y activa solo.
 
 ------------------------------------------------------------------------
+ COMPROBAR SOLO LA LICENCIA (no instala nada)
+------------------------------------------------------------------------
+  Doble clic en  chequear.bat     (no pide administrador)
+
+------------------------------------------------------------------------
  OPCIONES (solo si las necesitas)
 ------------------------------------------------------------------------
   .\install.bat -Activar Mak -Mak "AAAAA-BBBBB-CCCCC-DDDDD-EEEEE"
   .\install.bat -Activar Kms -KmsHost kms.tudominio.local
   .\install.bat -Activar Ninguna         (instalar sin activar)
+  .\install.bat -NoAbrir                 (no abrir Excel al terminar)
   .\install.bat -Refresh                 (re-descargar el paquete)
 
   Tambien puedes poner tus claves en  licencia.txt  y el script las usa.
 
 ------------------------------------------------------------------------
- VERIFICAR (opcional, no instala nada)
+ SI ALGO FALLA
 ------------------------------------------------------------------------
-  Doble clic en  chequear.bat
+  - "Access is denied" al lanzar el one-liner: acepta el UAC (puede estar
+    detras de la ventana) o abre PowerShell COMO ADMINISTRADOR y repite.
+  - El comando no devuelve nada: usa
+    irm <url> -UseBasicParsing | iex
+  - "setup.exe termino con codigo -1": hay otra instalacion o
+    actualizacion de Office en curso; el script reintenta 6 veces.
+  - NO ACTIVADO: ejecuta chequear.bat y revisa el log. Si tienes antivirus
+    de terceros, desactivalo un momento.
+  - Smart App Control de Windows 11 puede impedir abrir Office tras la
+    activacion: desactivalo en Seguridad de Windows.
+
 ------------------------------------------------------------------------
- VERIFICAR A MANO (opcional)
+ A MANO (opcional)
 ------------------------------------------------------------------------
-  cscript "%ProgramFiles%\Microsoft Office\root\Office16\ospp.vbs" /dstatus
-  Debe decir LICENSED.
+  cscript "%ProgramFiles%\Microsoft Office\Office16\OSPP.VBS" /dstatus
+  Con Ohook es normal que salga OOB_GRACE; lo definitivo es Excel >
+  Archivo > Cuenta = "Producto activado", sin aviso.
 
 ------------------------------------------------------------------------
  NOTAS
 ------------------------------------------------------------------------
   - Requiere Windows 10/11 de 64 bits y permisos de administrador.
+  - El repo es publico y NO lleva claves.
   - La activacion con Ohook es permanente y no necesita clave ni servidor.
   - El log queda en %ProgramData%\OfficeLTSC\Instalar_FECHA.log
 ========================================================================

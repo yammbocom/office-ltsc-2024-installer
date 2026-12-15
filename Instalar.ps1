@@ -9,19 +9,23 @@
     irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/get.ps1 | iex
 
   Que hace, en orden y sin intervencion:
-    1. Se eleva a administrador solo.
+    1. Se eleva a administrador solo (pide UAC una vez y cierra la ventana inicial).
     2. Descarga el paquete (si hace falta) a una carpeta temporal.
     3. Cierra a la fuerza todo proceso de Office que este abierto.
-    4. Instala en modo desatendido con el Office Deployment Tool.
+    4. Instala en modo desatendido con el Office Deployment Tool
+       (espera y reintenta si el ODT esta ocupado por otra tarea de Office).
     5. Activa de forma permanente con Ohook (Microsoft Activation Scripts).
-    6. Verifica y muestra un RESUMEN: ACTIVADO / NO ACTIVADO.
+    6. Comprueba el hook y el estado de licencia, muestra un RESUMEN
+       (ACTIVADO / NO ACTIVADO) y abre Excel para que lo verifiques.
 
   Otros usos:
     - Local / USB / offline:   doble clic en Instalar-Office.bat
+    - Solo comprobar licencia: chequear.bat   (no instala y no pide admin)
     - Activar con tu clave:    Instalar.ps1 -Activar Mak -Mak "AAAAA-BBBBB-..."
     - Activar por KMS:         Instalar.ps1 -Activar Kms -KmsHost kms.midominio
     - Pre-descargar USB:       Instalar.ps1 -Download
     - Solo instalar:           Instalar.ps1 -Activar Ninguna
+    - Sin abrir Excel al final: Instalar.ps1 -NoAbrir
   --------------------------------------------------------------------------
 #>
 [CmdletBinding()]

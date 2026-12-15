@@ -2,6 +2,7 @@
 #  PLANTILLA DE LICENCIA
 #  Copia este archivo como  licencia.txt  (sin ".ejemplo") y pon tu clave.
 #  El script lo lee AUTOMATICAMENTE al instalar y activa solo.
+#  Si NO existe licencia.txt, se activa con Ohook (sin clave ni servidor).
 #
 #  IMPORTANTE (seguridad):
 #   - licencia.txt esta en .gitignore -> NUNCA se sube al repositorio.
