@@ -1,4 +1,4 @@
-# Office LTSC 2024 — Instalador de un solo comando
+﻿# Office LTSC 2024 — Instalador de un solo comando
 
 Despliegue reproducible de **Office LTSC Professional Plus 2024 + Visio 2024 + Project 2024**
 (español, 64-bit) usando el [Office Deployment Tool](https://learn.microsoft.com/es-es/office/ltsc/2021/deploy).
@@ -10,7 +10,7 @@ Despliegue reproducible de **Office LTSC Professional Plus 2024 + Visio 2024 + P
 PowerShell como administrador:
 
 ```powershell
-irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/Instalar.ps1 | iex
+irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/get.ps1 | iex
 ```
 
 El script hace todo solo:
@@ -20,12 +20,13 @@ El script hace todo solo:
 3. **Cierra a la fuerza** cualquier proceso de Office abierto.
 4. Instala en modo desatendido.
 5. **Activa de forma permanente** con Ohook (Microsoft Activation Scripts, verificado por SHA-256).
-6. Verifica con `ospp.vbs /dstatus` y muestra un **RESUMEN**: `ACTIVADO` o `NO ACTIVADO` (con la causa).
+6. Comprueba el hook y el estado de licencia, y muestra un **RESUMEN**: `ACTIVADO` o `NO ACTIVADO`.
 
 ## Contenido
 
 | Archivo | Descripción |
 |--------|-------------|
+| `get.ps1` | Lanzador del one-liner (descarga y ejecuta `Instalar.ps1`) |
 | `Instalar.ps1` | Instalador completo: eleva, cierra Office, instala, activa y verifica |
 | `Instalar-Office.bat` | Doble clic para el mismo proceso (sin escribir nada) |
 | `install.bat` | Lanzador para CMD con argumentos |
@@ -73,9 +74,11 @@ O deja tus claves en `licencia.txt` (una por línea) y el instalador las detecta
 ## Verificar
 
 ```cmd
-cscript "%ProgramFiles%\Microsoft Office\root\Office16\ospp.vbs" /dstatus
+cscript "%ProgramFiles%\Microsoft Office\Office16\OSPP.VBS" /dstatus
 ```
-Debe decir `LICENSED`. Log completo en `%ProgramData%\OfficeLTSC\Instalar_*.log`.
+Con Ohook es normal que `dstatus` muestre `OOB_GRACE`: la licencia la aplica el hook
+`vfs\System\sppc.dll` + `sppcs.dll`. Lo definitivo es abrir Excel/Word y ver que no
+aparezca ningún aviso de licencia. Log completo en `%ProgramData%\OfficeLTSC\*.log`.
 
 ## Requisitos
 

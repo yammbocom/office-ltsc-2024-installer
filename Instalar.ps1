@@ -6,7 +6,7 @@
 
   Un solo comando, sin menus, sin nada manual:
 
-    irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/Instalar.ps1 | iex
+    irm https://raw.githubusercontent.com/yammbocom/office-ltsc-2024-installer/main/get.ps1 | iex
 
   Que hace, en orden y sin intervencion:
     1. Se eleva a administrador solo.
@@ -59,7 +59,10 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     if ($Download)           { $argList += '-Download' }
     if ($Refresh)            { $argList += '-Refresh' }
     Start-Process powershell.exe -Verb RunAs -ArgumentList $argList
-    return
+    Write-Host 'La instalacion continua en la ventana de administrador.' -ForegroundColor DarkGray
+    Write-Host 'Esta ventana se cierra sola.' -ForegroundColor DarkGray
+    Start-Sleep -Milliseconds 800
+    exit 0
 }
 
 # ---------------------------------------------------------------- Log
